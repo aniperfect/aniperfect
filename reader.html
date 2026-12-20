@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O'qish</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="reader-top-bar" id="topBar">
+    <a href="index.html" id="backToTitle" style="font-size: 1.2rem;">🏠</a>
+    <div class="ch-switcher">
+        <button id="prevTopBtn">‹</button>
+        <select id="chapterSelect"></select>
+        <button id="nextTopBtn">›</button>
+    </div>
+    <span id="pageIndicator" style="font-size: 0.85rem; color: var(--text-muted);">1/1</span>
+</div>
+
+<div class="left-ruler" id="leftRuler"></div>
+<div class="ruler-progress" id="rulerProgress"></div>
+
+<div class="floating-dock" id="floatingDock">
+    <button class="dock-item" onclick="goHome()">🏠</button>
+    <button class="dock-item" onclick="scrollToComments()">💬</button>
+    <button class="dock-item" onclick="toggleFullScreen()">⛶</button>
+    <button class="dock-item" id="autoScrollBtn" onclick="toggleAutoScroll()">▶</button>
+    <button class="dock-item" onclick="openSettings()">⚙</button>
+    <button class="dock-item toggle-dock" onclick="toggleDock()">⋮</button>
+</div>
+
+<div class="pages-container" id="pagesContainer" onclick="handleReaderClick(event)"></div>
+
+<div class="chapter-end-box" id="endBox">
+    <div class="end-card">
+        <div>
+            <div id="endMangaTitle" style="font-weight: 700; font-size: 1.05rem;"></div>
+            <div id="endChNum" style="font-size: 0.9rem; color: var(--text-muted);"></div>
+            <div id="endGroup" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;"></div>
+        </div>
+        <button class="like-btn" id="likeBtn" onclick="toggleLike()">👍 <span id="likeCount">0</span></button>
+    </div>
+
+    <div class="nav-buttons">
+        <a id="prevBottomBtn" class="nav-btn">‹ Oldingi bob</a>
+        <a id="nextBottomBtn" class="nav-btn">Keyingi bob ›</a>
+    </div>
+
+    <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 700;">ULASHISH</div>
+    <div class="share-row">
+        <button class="share-btn" onclick="shareLink('tg')">TG</button>
+        <button class="share-btn" onclick="shareLink('copy')">📋</button>
+    </div>
+
+    <div class="comments-section" id="commentsSection">
+        <div class="comment-note">ℹ️ Izoh qoldirishdan oldin hurmat qoidalariga amal qiling!</div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <strong id="commentCountTitle">0 ta izoh</strong>
+            <div class="comment-tabs">
+                <button class="c-tab active" onclick="sortComments('best', this)">Best</button>
+                <button class="c-tab" onclick="sortComments('newest', this)">Newest</button>
+                <button class="c-tab" onclick="sortComments('oldest', this)">Oldest</button>
+            </div>
+        </div>
+        <input type="text" id="userNameInput" class="search-box" style="width: 100%; margin-bottom: 8px;" placeholder="Ismingiz...">
+        <textarea id="commentInput" class="comment-input" placeholder="Fikringizni yozib qoldiring..."></textarea>
+        <button class="post-comment-btn" onclick="addComment()">Izoh yuborish</button>
+        <div class="comment-list" id="commentList"></div>
+    </div>
+</div>
+<div class="modal-overlay" id="settingsModal" onclick="closeSettings(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <strong>O'qish sozlamalari</strong>
+            <button onclick="document.getElementById('settingsModal').classList.remove('open')" style="background:none;border:none;color:#fff;font-size:1.2rem;">✕</button>
+        </div>
+        <div class="modal-row">
+            <label>O'qish rejimi</label>
+            <div class="btn-group">
+                <button class="opt-btn active" id="modeVertical" onclick="setReadMode('vertical')">Uzun lenta</button>
+                <button class="opt-btn" id="modeSingle" onclick="setReadMode('single')">Bitta sahifa</button>
+            </div>
+        </div>
+        <div class="modal-row">
+            <label>Avto-aylantirish tezligi</label>
+            <div class="btn-group" style="grid-template-columns: 1fr 1fr 1fr;">
+                <button class="opt-btn active" onclick="setScrollSpeed(1, this)">1x</button>
+                <button class="opt-btn" onclick="setScrollSpeed(2, this)">2x</button>
+                <button class="opt-btn" onclick="setScrollSpeed(4, this)">3x</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const mangaId = params.get('id');
+    const chNum = parseFloat(params.get('ch'));
+    const manga = MANGA_LIST.find(m => m.id === mangaId);
+    const chIndex = manga ? manga.chapters.findIndex(c => c.number === chNum) : -1;
+    const chapter = chIndex !== -1 ? manga.chapters[chIndex] : null;
+
+    let readMode = 'vertical', currentSinglePage = 0, autoScrollInterval = null, scrollSpeed = 1;
+
+    const ruler = document.getElementById('leftRuler');
+    for (let i = 0; i < 35; i++) {
+        const tick = document.createElement('div');
+        tick.className = 'ruler-tick';
+        ruler.appendChild(tick);
+    }
+
+    if (manga && chapter) {
+        document.title = `${manga.title} - ${chapter.title}`;
+        document.getElementById('backToTitle').href = `index.html?id=${manga.id}`;
+        const readChapters = JSON.parse(localStorage.getItem('readChapters') || '{}');
+        readChapters[`${manga.id}_${chapter.number}`] = true;
+        localStorage.setItem('readChapters', JSON.stringify(readChapters));
+
+        const select = document.getElementById('chapterSelect');
+        manga.chapters.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.number;
+            opt.textContent = `Ch. ${c.number} / ${manga.chapters[manga.chapters.length - 1].number}`;
+            if (c.number === chapter.number) opt.selected = true;
+            select.appendChild(opt);
+        });
+        select.onchange = (e) => { window.location.href = `reader.html?id=${manga.id}&ch=${e.target.value}`; };
+
+        const prevCh = manga.chapters[chIndex - 1], nextCh = manga.chapters[chIndex + 1];
+        const prevUrl = prevCh ? `reader.html?id=${manga.id}&ch=${prevCh.number}` : null;
+        const nextUrl = nextCh ? `reader.html?id=${manga.id}&ch=${nextCh.number}` : null;
+
+        document.getElementById('prevTopBtn').onclick = () => { if (prevUrl) location.href = prevUrl; };
+        document.getElementById('nextTopBtn').onclick = () => { if (nextUrl) location.href = nextUrl; };
+
+        const prevBot = document.getElementById('prevBottomBtn'), nextBot = document.getElementById('nextBottomBtn');
+        if (prevUrl) { prevBot.href = prevUrl; prevBot.textContent = `‹ Prev · Ch. ${prevCh.number}`; } else { prevBot.classList.add('disabled'); }
+        if (nextUrl) { nextBot.href = nextUrl; nextBot.textContent = `Next · Ch. ${nextCh.number} ›`; } else { nextBot.classList.add('disabled'); }
+
+        const container = document.getElementById('pagesContainer');
+        chapter.pages.forEach((src, idx) => {
+            const img = document.createElement('img');
+            img.src = src; img.loading = "lazy";
+            if (idx === 0) img.classList.add('active-page');
+            container.appendChild(img);
+        });
+        document.getElementById('pageIndicator').textContent = `1/${chapter.pages.length}`;
+        document.getElementById('endMangaTitle').textContent = manga.title;
+        document.getElementById('endChNum').textContent = `Ch. ${chapter.number}`;
+        document.getElementById('endGroup').textContent = `Tarjimon: ${chapter.group}`;
+        loadLikes(); renderComments('best');
+    }
+
+    window.addEventListener('scroll', () => {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const scrolled = docHeight > 0 ? (window.scrollY / docHeight) * 100 : 0;
+        document.getElementById('rulerProgress').style.height = Math.min(scrolled, 92) + '%';
+        if (readMode === 'vertical' && chapter) {
+            const approxPage = Math.min(chapter.pages.length, Math.max(1, Math.ceil((scrolled / 100) * chapter.pages.length)));
+            document.getElementById('pageIndicator').textContent = `${approxPage}/${chapter.pages.length}`;
+        }
+    });
+
+    function handleReaderClick(e) {
+        if (readMode === 'single') {
+            const imgs = document.querySelectorAll('#pagesContainer img');
+            imgs[currentSinglePage].classList.remove('active-page');
+            currentSinglePage = e.clientX > window.innerWidth / 2 ? Math.min(imgs.length - 1, currentSinglePage + 1) : Math.max(0, currentSinglePage - 1);
+            imgs[currentSinglePage].classList.add('active-page');
+            document.getElementById('pageIndicator').textContent = `${currentSinglePage + 1}/${imgs.length}`;
+            window.scrollTo(0, 0);
+        } else { document.getElementById('topBar').classList.toggle('hidden'); }
+    }
+
+    function toggleDock() { document.getElementById('floatingDock').classList.toggle('collapsed'); }
+    function goHome() { location.href = `index.html?id=${manga.id}`; }
+    function scrollToComments() { document.getElementById('commentsSection').scrollIntoView({ behavior: 'smooth' }); }
+    function toggleFullScreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+
+    function toggleAutoScroll() {
+        const btn = document.getElementById('autoScrollBtn');
+        if (autoScrollInterval) { clearInterval(autoScrollInterval); autoScrollInterval = null; btn.textContent = '▶'; btn.classList.remove('active'); }
+        else { btn.textContent = '⏸'; btn.classList.add('active'); autoScrollInterval = setInterval(() => { window.scrollBy(0, scrollSpeed); }, 16); }
+    }
+    function setScrollSpeed(spd, el) { scrollSpeed = spd; el.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active')); el.classList.add('active'); }
+    function openSettings() { document.getElementById('settingsModal').classList.add('open'); }
+    function closeSettings(e) { if (e.target.id === 'settingsModal') e.target.classList.remove('open'); }
+    function setReadMode(mode) {
+        readMode = mode;
+        document.getElementById('modeVertical').classList.toggle('active', mode === 'vertical');
+        document.getElementById('modeSingle').classList.toggle('active', mode === 'single');
+        document.getElementById('pagesContainer').classList.toggle('single-mode', mode === 'single');
+    }
+
+    function toggleLike() { const k = `like_${manga.id}_${chapter.number}`; localStorage.setItem(k, localStorage.getItem(k) === '1' ? '0' : '1'); loadLikes(); }
+    function loadLikes() { const liked = localStorage.getItem(`like_${manga.id}_${chapter.number}`) === '1'; document.getElementById('likeBtn').classList.toggle('liked', liked); document.getElementById('likeCount').textContent = liked ? 1 : 0; }
+    function shareLink(type) { const u = window.location.href; if (type === 'tg') window.open(`https://t.me{encodeURIComponent(u)}`, '_blank'); else { navigator.clipboard.writeText(u); alert("Havola nusxalandi!"); } }
+
+    function getCommentsKey() { return `comments_${manga.id}_${chapter.number}`; }
+    function addComment() {
+        const name = document.getElementById('userNameInput').value.trim() || "O'quvchi";
+        const text = document.getElementById('commentInput').value.trim();
+        if (!text) return;
+        const list = JSON.parse(localStorage.getItem(getCommentsKey()) || '[]');
+        list.push({ name, text, time: Date.now() });
+        localStorage.setItem(getCommentsKey(), JSON.stringify(list));
+        document.getElementById('commentInput').value = ""; renderComments('newest');
+    }
+    function sortComments(type, btn) { if (btn) { document.querySelectorAll('.c-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); } renderComments(type); }
+    function renderComments(sortType) {
+        let list = JSON.parse(localStorage.getItem(getCommentsKey()) || '[]');
+        document.getElementById('commentCountTitle').textContent = `${list.length} ta izoh`;
+        if (sortType === 'newest') list.sort((a, b) => b.time - a.time);
+        else if (sortType === 'oldest') list.sort((a, b) => a.time - b.time);
+        document.getElementById('commentList').innerHTML = list.map(c => `<div class="single-comment"><div><span class="c-author">${c.name}</span><span class="c-time">${new Date(c.time).toLocaleDateString()}</span></div><div class="c-text">${c.text}</div></div>`).join('');
+    }
+</script>
+</body>
+</html>
