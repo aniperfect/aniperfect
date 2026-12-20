@@ -1,0 +1,110 @@
+:root {
+    --bg-dark: #121518;
+    --bg-card: #1c2026;
+    --bg-hover: #262c34;
+    --text-main: #e6edf3;
+    --text-muted: #8b949e;
+    --accent: #3b82f6;
+    --border: #2d333b;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+body { background-color: var(--bg-dark); color: var(--text-main); line-height: 1.5; overflow-x: hidden; }
+a { text-decoration: none; color: inherit; }
+
+/* Tepasi (Navbar) */
+.navbar { background: var(--bg-card); border-bottom: 1px solid var(--border); padding: 12px 16px; position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; }
+.logo { font-size: 1.25rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 8px; }
+.logo span { color: var(--accent); }
+.search-box { background: var(--bg-dark); border: 1px solid var(--border); padding: 7px 12px; border-radius: 8px; color: #fff; width: 170px; font-size: 0.9rem; }
+
+/* Katalog va Kartochkalar */
+.container { max-width: 1000px; margin: 0 auto; padding: 16px; }
+.section-title { font-size: 1.1rem; margin-bottom: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+.genres-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 12px; }
+.genre-btn { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted); padding: 5px 12px; border-radius: 20px; font-size: 0.85rem; white-space: nowrap; cursor: pointer; }
+.genre-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.manga-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.manga-card { background: var(--bg-card); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); transition: 0.2s; }
+.manga-card:active { transform: scale(0.98); }
+.manga-cover { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; }
+.manga-info { padding: 10px; }
+.manga-title { font-size: 0.95rem; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.manga-ch-badge { margin-top: 6px; font-size: 0.8rem; color: var(--accent); background: rgba(59, 130, 246, 0.12); padding: 3px 8px; border-radius: 6px; display: inline-block; }
+
+/* Asar ichki sahifasi */
+.detail-header { display: flex; gap: 16px; background: var(--bg-card); padding: 16px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 16px; }
+.detail-cover { width: 110px; border-radius: 8px; object-fit: cover; aspect-ratio: 2/3; }
+.detail-meta h1 { font-size: 1.2rem; margin-bottom: 6px; }
+.detail-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.tag { background: var(--bg-dark); font-size: 0.75rem; padding: 3px 8px; border-radius: 6px; color: var(--text-muted); }
+.read-now-btn { display: inline-block; background: var(--accent); color: #fff; padding: 9px 18px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; margin-top: 8px; }
+
+.chapter-list { background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
+.chapter-item { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+.chapter-item:last-child { border-bottom: none; }
+.chapter-item.read { opacity: 0.55; }
+.chapter-date { font-size: 0.8rem; color: var(--text-muted); }
+
+/* O'QISH SAHIFASI (READER) - comix.li uslubida */
+.reader-top-bar { background: rgba(18, 21, 24, 0.95); backdrop-filter: blur(8px); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 200; border-bottom: 1px solid var(--border); transition: transform 0.3s; }
+.reader-top-bar.hidden { transform: translateY(-100%); }
+.ch-switcher { display: flex; align-items: center; gap: 8px; background: var(--bg-card); padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); }
+.ch-switcher button { background: none; border: none; color: #fff; font-size: 1rem; padding: 2px 8px; cursor: pointer; }
+.ch-switcher select { background: transparent; color: #fff; border: none; font-size: 0.9rem; font-weight: 600; outline: none; }
+.ch-switcher select option { background: var(--bg-card); color: #fff; }
+
+/* Chap chetdagi progress chiziqchasi */
+.left-ruler { position: fixed; left: 0; top: 55px; bottom: 10px; width: 6px; z-index: 150; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; opacity: 0.6; }
+.ruler-tick { width: 5px; height: 1px; background: var(--text-muted); }
+.ruler-progress { position: fixed; left: 0; top: 55px; width: 4px; height: 0%; background: var(--accent); z-index: 151; transition: height 0.1s; }
+
+/* O'ng chetdagi SUZUVCHI PANEL */
+.floating-dock { position: fixed; right: 10px; top: 50%; transform: translateY(-50%); background: rgba(28, 32, 38, 0.92); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 8px; z-index: 250; transition: 0.3s; }
+.floating-dock.collapsed .dock-item:not(.toggle-dock) { display: none; }
+.dock-item { width: 38px; height: 38px; border-radius: 8px; background: transparent; border: none; color: var(--text-main); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; cursor: pointer; }
+.dock-item:hover, .dock-item.active { background: var(--accent); color: #fff; }
+
+/* O'qish maydoni */
+.pages-container { max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; min-height: 80vh; }
+.pages-container img { width: 100%; height: auto; display: block; user-select: none; }
+.pages-container.single-mode img { display: none; }
+.pages-container.single-mode img.active-page { display: block; }
+
+/* Bob tugashi va Izohlar (1-skrinshotdagi kabi) */
+.chapter-end-box { max-width: 700px; margin: 24px auto; padding: 0 16px 60px; }
+.end-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.like-btn { background: var(--bg-dark); border: 1px solid var(--border); color: var(--text-main); padding: 10px 14px; border-radius: 8px; cursor: pointer; font-size: 1rem; }
+.like-btn.liked { border-color: var(--accent); color: var(--accent); }
+.nav-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+.nav-btn { background: var(--bg-card); border: 1px solid var(--border); color: #fff; padding: 14px; border-radius: 10px; text-align: center; font-weight: 600; cursor: pointer; }
+.nav-btn.disabled { opacity: 0.4; pointer-events: none; }
+
+/* Share tugmalari */
+.share-row { display: flex; gap: 10px; margin: 12px 0 20px; flex-wrap: wrap; }
+.share-btn { width: 40px; height: 40px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.95rem; }
+
+/* Izohlar qutisi */
+.comments-section { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.comment-note { background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); padding: 10px 12px; border-radius: 8px; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px; }
+.comment-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.c-tab { background: var(--bg-dark); border: 1px solid var(--border); color: var(--text-muted); padding: 5px 12px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; }
+.c-tab.active { background: var(--bg-hover); color: #fff; }
+.comment-input { width: 100%; background: var(--bg-dark); border: 1px solid var(--border); border-radius: 8px; padding: 12px; color: #fff; min-height: 80px; margin-bottom: 10px; resize: vertical; }
+.post-comment-btn { background: var(--accent); color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+.comment-list { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.single-comment { border-top: 1px solid var(--border); padding-top: 12px; }
+.c-author { font-weight: 700; font-size: 0.9rem; }
+.c-time { font-size: 0.75rem; color: var(--text-muted); margin-left: 6px; }
+.c-text { margin-top: 4px; font-size: 0.9rem; }
+
+/* Sozlamalar oynasi (Modal) */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 300; display: none; align-items: center; justify-content: center; padding: 16px; }
+.modal-overlay.open { display: flex; }
+.modal-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 360px; padding: 20px; }
+.modal-row { margin-top: 14px; }
+.modal-row label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 6px; }
+.btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt-btn { background: var(--bg-dark); border: 1px solid var(--border); color: #fff; padding: 8px; border-radius: 8px; cursor: pointer; }
+.opt-btn.active { border-color: var(--accent); background: rgba(59, 130, 246, 0.15); }
