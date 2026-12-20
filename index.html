@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AniPerfect Manga</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="index.html" class="logo" id="siteLogo">Ani<span>Perfect</span></a>
+    <input type="text" id="searchInput" class="search-box" placeholder="Qidirish...">
+</nav>
+
+<div class="container" id="mainContainer">
+    <!-- Bosh sahifa (Katalog) -->
+    <div id="catalogView">
+        <div class="genres-bar" id="genresBar"></div>
+        <div class="section-title">
+            <span>Barcha asarlar</span>
+            <span id="mangaCount" style="font-size: 0.85rem; color: var(--text-muted);"></span>
+        </div>
+        <div class="manga-grid" id="mangaGrid"></div>
+    </div>
+
+    <!-- Asar ichki sahifasi (Boblar ro'yxati) -->
+    <div id="detailView" style="display: none;">
+        <a href="index.html" style="display: inline-block; margin-bottom: 12px; color: var(--accent);">← Orqaga qaytish</a>
+        <div id="detailContent"></div>
+    </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+    document.title = SITE_CONFIG.name;
+    document.getElementById('siteLogo').innerHTML = SITE_CONFIG.name;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const mangaId = urlParams.get('id');
+
+    // O'qilgan boblarni xotiradan olish
+    const readChapters = JSON.parse(localStorage.getItem('readChapters') || '{}');
+
+    if (mangaId) {
+        showMangaDetail(mangaId);
+    } else {
+        showCatalog();
+    }
+
+    function showCatalog() {
+        const genres = ["Barchasi", ...new Set(MANGA_LIST.flatMap(m => m.genres))];
+        const genresBar = document.getElementById('genresBar');
+        let activeGenre = "Barchasi";
+
+        genres.forEach(g => {
+            const btn = document.createElement('button');
+            btn.className = 'genre-btn' + (g === activeGenre ? ' active' : '');
+            btn.textContent = g;
+            btn.onclick = () => {
+                document.querySelectorAll('.genre-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeGenre = g;
+                renderGrid(document.getElementById('searchInput').value, activeGenre);
+            };
+            genresBar.appendChild(btn);
+        });
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            renderGrid(e.target.value, activeGenre);
+        });
+
+        renderGrid("", "Barchasi");
+    }
+
+    function renderGrid(query, genre) {
+        const grid = document.getElementById('mangaGrid');
+        grid.innerHTML = "";
+        const filtered = MANGA_LIST.filter(m => {
+            const matchesQuery = m.title.toLowerCase().includes(query.toLowerCase()) || m.altTitle.toLowerCase().includes(query.toLowerCase());
+            const matchesGenre = genre === "Barchasi" || m.genres.includes(genre);
+            return matchesQuery && matchesGenre;
+        });
+
+        document.getElementById('mangaCount').textContent = filtered.length + " ta asar";
+
+        filtered.forEach(m => {
+            const lastCh = m.chapters[m.chapters.length - 1];
+            const card = document.createElement('a');
+            card.href = `index.html?id=${m.id}`;
+            card.className = 'manga-card';
+            card.innerHTML = `
+                <img src="${m.cover}" class="manga-cover" alt="${m.title}" loading="lazy">
+                <div class="manga-info">
+                    <div class="manga-title">${m.title}</div>
+                    <div class="manga-ch-badge">${lastCh ? lastCh.number + '-bob' : 'Tez kunda'}</div>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function showMangaDetail(id) {
+        const manga = MANGA_LIST.find(m => m.id === id);
+        if (!manga) return;
+
+        document.getElementById('catalogView').style.display = 'none';
+        document.getElementById('detailView').style.display = 'block';
+
+        const firstCh = manga.chapters[0];
+        const sortedChapters = [...manga.chapters].reverse();
+
+        document.getElementById('detailContent').innerHTML = `
+            <div class="detail-header">
+                <img src="${manga.cover}" class="detail-cover" alt="${manga.title}">
+                <div class="detail-meta">
+                    <h1>${manga.title}</h1>
+                    <div style="font-size: 0.85rem; color: var(--text-muted);">${manga.altTitle} • ${manga.status}</div>
+                    <div class="detail-tags">${manga.genres.map(g => `<span class="tag">${g}</span>`).join('')}</div>
+                    ${firstCh ? `<a href="reader.html?id=${manga.id}&ch=${firstCh.number}" class="read-now-btn">O'qishni boshlash</a>` : ''}
+                </div>
+            </div>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 16px;">${manga.description}</p>
+            <div class="section-title">Boblar (${manga.chapters.length})</div>
+            <div class="chapter-list">
+                ${sortedChapters.map(ch => {
+                    const isRead = readChapters[`${manga.id}_${ch.number}`];
+                    return `
+                        <a href="reader.html?id=${manga.id}&ch=${ch.number}" class="chapter-item ${isRead ? 'read' : ''}">
+                            <span><strong>${ch.title}</strong></span>
+                            <span class="chapter-date">${ch.date}</span>
+                        </a>
+                    `;
+                }).join('')}
+            </div>
+        `;
+    }
+</script>
+</body>
+</html>
+
